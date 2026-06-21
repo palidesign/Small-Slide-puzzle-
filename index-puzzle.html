@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Slide</title>
+<style>
+  :root {
+    --board: #2B2D31;
+    --board-deep: #201F22;
+    --tile: #EDE8DC;
+    --tile-shadow: #B9B3A2;
+    --accent: #C8553D;
+    --sage: #7A9B76;
+    --ink: #2B2D31;
+    --paper: #F4F1EA;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    overflow: hidden;
+    background: var(--paper);
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    font-family: -apple-system, 'Helvetica Neue', sans-serif;
+    color: var(--ink);
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+
+  .wrap {
+    width: 100%;
+    max-width: 460px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex: 1;
+    justify-content: space-between;
+    padding: 0 20px;
+    overflow-y: auto;
+  }
+
+  header {
+    width: 100%;
+    text-align: center;
+    padding-top: max(20px, env(safe-area-inset-top));
+    position: relative;
+  }
+
+  h1 {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-weight: 700;
+    font-size: 30px;
+    letter-spacing: -0.5px;
+    margin: 0;
+    color: var(--ink);
+  }
+
+  .subtitle {
+    font-family: 'SF Mono', 'Courier New', monospace;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--tile-shadow);
+    margin-top: 4px;
+  }
+
+  .stats {
+    display: flex;
+    gap: 28px;
+    margin: 14px 0 12px;
+    font-family: 'SF Mono', 'Courier New', monospace;
+  }
+
+  .stat {
+    text-align: center;
+  }
+
+  .stat .num {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1;
+  }
+
+  .stat .label {
+    font-size: 9px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--tile-shadow);
+    margin-top: 3px;
+  }
+
+  .board-frame {
+    background: linear-gradient(145deg, var(--board), var(--board-deep));
+    border-radius: 18px;
+    padding: 12px;
+    box-shadow:
+      0 1px 0 rgba(255,255,255,0.08) inset,
+      0 14px 30px rgba(0,0,0,0.25),
+      0 2px 4px rgba(0,0,0,0.2);
+    width: 100%;
+    aspect-ratio: 1;
+    max-width: 360px;
+    flex-shrink: 0;
+  }
+
+  .board {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 10px;
+    background: var(--board-deep);
+    box-shadow: inset 0 2px 8px rgba(0,0,0,0.4);
+  }
+
+  .tile {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(160deg, var(--tile), #E2DCCC);
+    border-radius: 8px;
+    box-shadow:
+      0 1px 0 rgba(255,255,255,0.6) inset,
+      0 -2px 4px rgba(0,0,0,0.08) inset,
+      0 3px 0 var(--tile-shadow),
+      0 6px 10px rgba(0,0,0,0.35);
+    font-family: Georgia, 'Times New Roman', serif;
+    font-weight: 700;
+    color: var(--ink);
+    transition: top 0.16s cubic-bezier(.2,.8,.3,1), left 0.16s cubic-bezier(.2,.8,.3,1);
+    cursor: pointer;
+  }
+
+  .tile::after {
+    content: '';
+    position: absolute;
+    inset: 6%;
+    border-radius: 5px;
+    border: 1px solid rgba(43,45,49,0.08);
+    pointer-events: none;
+  }
+
+  .tile.moving {
+    transition: top 0.1s ease-out, left 0.1s ease-out;
+  }
+
+  .tile.solved-flash {
+    background: linear-gradient(160deg, var(--sage), #6a8a66);
+    color: var(--paper);
+  }
+
+  footer {
+    width: 100%;
+    padding-bottom: max(18px, env(safe-area-inset-bottom));
+    padding-top: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 10px;
+  }
+
+  .scramble-btn, .leaderboard-btn {
+    font-family: 'SF Mono', 'Courier New', monospace;
+    font-size: 12px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    border: none;
+    padding: 14px 26px;
+    border-radius: 30px;
+    -webkit-appearance: none;
+  }
+
+  .scramble-btn {
+    background: var(--ink);
+    color: var(--paper);
+    box-shadow: 0 3px 0 #15161a, 0 6px 12px rgba(0,0,0,0.2);
+  }
+
+  .leaderboard-btn {
+    background: var(--paper);
+    color: var(--ink);
+    border: 1.5px solid var(--ink);
+    box-shadow: 0 3px 0 var(--tile-shadow);
+  }
+
+  .scramble-btn:active, .leaderboard-btn:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 #15161a, 0 3px 6px rgba(0,0,0,0.2);
+  }
+
+  /* Name prompt + win overlay */
+  .win-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(43,45,49,0.94);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease;
+    z-index: 20;
+    padding: 24px;
+    text-align: center;
+  }
+
+  .win-overlay.show {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  .win-overlay h2 {
+    font-family: Georgia, serif;
+    color: var(--paper);
+    font-size: 36px;
+    margin: 0 0 6px;
+  }
+
+  .win-overlay p {
+    font-family: 'SF Mono', monospace;
+    color: var(--sage);
+    font-size: 14px;
+    letter-spacing: 1px;
+    margin: 0 0 22px;
+  }
+
+  .name-input {
+    font-family: -apple-system, sans-serif;
+    font-size: 16px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    border: none;
+    width: 220px;
+    text-align: center;
+    margin-bottom: 14px;
+  }
+
+  .name-input::placeholder { color: #999; }
+
+  .small-link {
+    background: none;
+    border: none;
+    color: var(--tile-shadow);
+    font-family: 'SF Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-top: 6px;
+    text-decoration: underline;
+  }
+
+  /* Leaderboard panel */
+  .leaderboard-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(43,45,49,0.94);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+    z-index: 30;
+    padding: 24px;
+  }
+
+  .leaderboard-overlay.show {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  .leaderboard-card {
+    background: var(--paper);
+    border-radius: 16px;
+    padding: 24px 20px;
+    width: 100%;
+    max-width: 360px;
+    max-height: 80vh;
+    overflow-y: auto;
+  }
+
+  .leaderboard-card h3 {
+    font-family: Georgia, serif;
+    margin: 0 0 4px;
+    font-size: 22px;
+    color: var(--ink);
+    text-align: center;
+  }
+
+  .leaderboard-sub {
+    text-align: center;
+    font-family: 'SF Mono', monospace;
+    font-size: 9.5px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--tile-shadow);
+    margin-bottom: 16px;
+  }
+
+  .lb-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 6px;
+    border-bottom: 1px solid #E2DCCC;
+    font-size: 14px;
+  }
+
+  .lb-rank {
+    font-family: 'SF Mono', monospace;
+    font-weight: 700;
+    color: var(--tile-shadow);
+    width: 22px;
+    flex-shrink: 0;
+  }
+
+  .lb-row:nth-child(1) .lb-rank { color: var(--accent); }
+
+  .lb-name {
+    flex: 1;
+    font-weight: 600;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .lb-stats {
+    font-family: 'SF Mono', monospace;
+    font-size: 11.5px;
+    color: var(--tile-shadow);
+    flex-shrink: 0;
+    text-align: right;
+  }
+
+  .lb-empty {
+    text-align: center;
+    color: var(--tile-shadow);
+    font-size: 13px;
+    padding: 20px 0;
+  }
+
+  .lb-close {
+    display: block;
+    margin: 16px auto 0;
+    background: var(--ink);
+    color: var(--paper);
+    border: none;
+    font-family: 'SF Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    padding: 11px 28px;
+    border-radius: 30px;
+  }
+
+  .lb-loading {
+    text-align: center;
+    color: var(--tile-shadow);
+    font-size: 13px;
+    padding: 20px 0;
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <h1>Slide</h1>
+    <div class="subtitle">8-piece puzzle</div>
+  </header>
+
+  <div class="stats">
+    <div class="stat">
+      <div class="num" id="moveCount">0</div>
+      <div class="label">Moves</div>
+    </div>
+    <div class="stat">
+      <div class="num" id="timeCount">0:00</div>
+      <div class="label">Time</div>
+    </div>
+  </div>
+
+  <div class="board-frame">
+    <div class="board" id="board"></div>
+  </div>
+
+  <footer>
+    <div class="btn-row">
+      <button class="scramble-btn" id="scrambleBtn">Shuffle</button>
+      <button class="leaderboard-btn" id="openLeaderboardBtn">Leaderboard</button>
+    </div>
+  </footer>
+</div>
+
+<div class="win-overlay" id="winOverlay">
+  <h2>Solved</h2>
+  <p id="winStats">— moves · —</p>
+  <input class="name-input" id="nameInput" placeholder="Your name" maxlength="18" autocomplete="off" />
+  <button class="scramble-btn" id="submitScoreBtn">Save Score</button>
+  <button class="small-link" id="skipScoreBtn">Skip &amp; play again</button>
+</div>
+
+<div class="leaderboard-overlay" id="leaderboardOverlay">
+  <div class="leaderboard-card">
+    <h3>Leaderboard</h3>
+    <div class="leaderboard-sub">Best times \u00b7 shared with everyone</div>
+    <div id="leaderboardList"><div class="lb-loading">Loading\u2026</div></div>
+    <button class="lb-close" id="closeLeaderboardBtn">Close</button>
+  </div>
+</div>
+
+<script>
+(function() {
+  const SIZE = 3;
+  const TOTAL = SIZE * SIZE;
+  const board = document.getElementById('board');
+  const moveCountEl = document.getElementById('moveCount');
+  const timeCountEl = document.getElementById('timeCount');
+  const scrambleBtn = document.getElementById('scrambleBtn');
+  const winOverlay = document.getElementById('winOverlay');
+  const winStats = document.getElementById('winStats');
+  const nameInput = document.getElementById('nameInput');
+  const submitScoreBtn = document.getElementById('submitScoreBtn');
+  const skipScoreBtn = document.getElementById('skipScoreBtn');
+  const openLeaderboardBtn = document.getElementById('openLeaderboardBtn');
+  const closeLeaderboardBtn = document.getElementById('closeLeaderboardBtn');
+  const leaderboardOverlay = document.getElementById('leaderboardOverlay');
+  const leaderboardList = document.getElementById('leaderboardList');
+
+  let tiles = [];
+  let tileEls = {};
+  let moves = 0;
+  let startTime = null;
+  let timerInterval = null;
+  let solved = false;
+  let gap = 0;
+  let cellSize = 0;
+  let finalElapsedSeconds = 0;
+  let finalMoves = 0;
+
+  const LB_KEY = 'leaderboard:slide15';
+
+  function solvedState() {
+    const arr = [];
+    for (let i = 1; i < TOTAL; i++) arr.push(i);
+    arr.push(0);
+    return arr;
+  }
+
+  function isSolved(arr) {
+    const target = solvedState();
+    for (let i = 0; i < TOTAL; i++) {
+      if (arr[i] !== target[i]) return false;
+    }
+    return true;
+  }
+
+  function computeSizes() {
+    const rect = board.getBoundingClientRect();
+    gap = rect.width * 0.025;
+    cellSize = (rect.width - gap * (SIZE + 1)) / SIZE;
+  }
+
+  function posToXY(pos) {
+    const row = Math.floor(pos / SIZE);
+    const col = pos % SIZE;
+    return {
+      x: gap + col * (cellSize + gap),
+      y: gap + row * (cellSize + gap)
+    };
+  }
+
+  function buildTiles() {
+    board.innerHTML = '';
+    tileEls = {};
+    for (let v = 1; v < TOTAL; v++) {
+      const el = document.createElement('div');
+      el.className = 'tile';
+      el.textContent = v;
+      el.style.width = cellSize + 'px';
+      el.style.height = cellSize + 'px';
+      el.style.fontSize = (cellSize * 0.4) + 'px';
+      el.addEventListener('click', () => attemptMove(v));
+      attachSwipe(el, v);
+      board.appendChild(el);
+      tileEls[v] = el;
+    }
+  }
+
+  function render() {
+    for (let pos = 0; pos < TOTAL; pos++) {
+      const v = tiles[pos];
+      if (v === 0) continue;
+      const { x, y } = posToXY(pos);
+      const el = tileEls[v];
+      el.style.left = x + 'px';
+      el.style.top = y + 'px';
+    }
+  }
+
+  function findBlank() {
+    return tiles.indexOf(0);
+  }
+
+  function attachSwipe(el, value) {
+    let startX = 0, startY = 0, tracking = false;
+
+    el.addEventListener('touchstart', (e) => {
+      if (solved) return;
+      const t = e.touches[0];
+      startX = t.clientX;
+      startY = t.clientY;
+      tracking = true;
+    }, { passive: true });
+
+    el.addEventListener('touchend', (e) => {
+      if (!tracking) return;
+      tracking = false;
+      const t = e.changedTouches[0];
+      const dx = t.clientX - startX;
+      const dy = t.clientY - startY;
+      const absX = Math.abs(dx), absY = Math.abs(dy);
+      const threshold = 12;
+
+      if (absX < threshold && absY < threshold) {
+        attemptMove(value);
+        return;
+      }
+
+      let dir;
+      if (absX > absY) {
+        dir = dx > 0 ? 'right' : 'left';
+      } else {
+        dir = dy > 0 ? 'down' : 'up';
+      }
+      attemptSwipeMove(value, dir);
+    }, { passive: true });
+  }
+
+  function attemptSwipeMove(value, dir) {
+    if (solved) return;
+    const pos = tiles.indexOf(value);
+    const blank = findBlank();
+    const pr = Math.floor(pos / SIZE), pc = pos % SIZE;
+    const br = Math.floor(blank / SIZE), bc = blank % SIZE;
+
+    let valid = false;
+    if (dir === 'left' && pr === br && bc === pc - 1) valid = true;
+    if (dir === 'right' && pr === br && bc === pc + 1) valid = true;
+    if (dir === 'up' && pc === bc && br === pr - 1) valid = true;
+    if (dir === 'down' && pc === bc && br === pr + 1) valid = true;
+
+    if (valid) attemptMove(value);
+  }
+
+  function canMove(pos) {
+    const blank = findBlank();
+    const pr = Math.floor(pos / SIZE), pc = pos % SIZE;
+    const br = Math.floor(blank / SIZE), bc = blank % SIZE;
+    return (pr === br && Math.abs(pc - bc) === 1) || (pc === bc && Math.abs(pr - br) === 1);
+  }
+
+  function attemptMove(value) {
+    if (solved) return;
+    const pos = tiles.indexOf(value);
+    if (!canMove(pos)) return;
+
+    const blank = findBlank();
+    tiles[blank] = value;
+    tiles[pos] = 0;
+
+    moves++;
+    moveCountEl.textContent = moves;
+
+    if (!startTime) startTimer();
+
+    const el = tileEls[value];
+    el.classList.add('moving');
+    render();
+    setTimeout(() => el.classList.remove('moving'), 150);
+
+    if (isSolved(tiles)) {
+      setTimeout(onWin, 200);
+    }
+  }
+
+  function startTimer() {
+    startTime = Date.now();
+    timerInterval = setInterval(() => {
+      const elapsed = Math.floor((Date.now() - startTime) / 1000);
+      const m = Math.floor(elapsed / 60);
+      const s = elapsed % 60;
+      timeCountEl.textContent = m + ':' + String(s).padStart(2, '0');
+    }, 1000);
+  }
+
+  function stopTimer() {
+    clearInterval(timerInterval);
+  }
+
+  function onWin() {
+    solved = true;
+    stopTimer();
+    Object.values(tileEls).forEach(el => el.classList.add('solved-flash'));
+    finalElapsedSeconds = Math.floor((Date.now() - startTime) / 1000);
+    finalMoves = moves;
+    const m = Math.floor(finalElapsedSeconds / 60);
+    const s = finalElapsedSeconds % 60;
+    winStats.textContent = moves + ' moves \u00b7 ' + m + ':' + String(s).padStart(2, '0');
+    nameInput.value = '';
+    setTimeout(() => winOverlay.classList.add('show'), 300);
+  }
+
+  function shuffle() {
+    let arr = solvedState();
+    let blank = TOTAL - 1;
+    let lastMoved = -1;
+    const movesToMake = 150;
+    for (let i = 0; i < movesToMake; i++) {
+      const br = Math.floor(blank / SIZE), bc = blank % SIZE;
+      const neighbors = [];
+      if (br > 0) neighbors.push(blank - SIZE);
+      if (br < SIZE - 1) neighbors.push(blank + SIZE);
+      if (bc > 0) neighbors.push(blank - 1);
+      if (bc < SIZE - 1) neighbors.push(blank + 1);
+      const options = neighbors.filter(n => n !== lastMoved);
+      const choice = options[Math.floor(Math.random() * options.length)];
+      arr[blank] = arr[choice];
+      arr[choice] = 0;
+      lastMoved = blank;
+      blank = choice;
+    }
+    return arr;
+  }
+
+  function newGame() {
+    solved = false;
+    moves = 0;
+    startTime = null;
+    stopTimer();
+    moveCountEl.textContent = '0';
+    timeCountEl.textContent = '0:00';
+    winOverlay.classList.remove('show');
+
+    tiles = shuffle();
+
+    computeSizes();
+    buildTiles();
+    render();
+  }
+
+  // ---- Leaderboard (shared persistent storage) ----
+
+  async function loadLeaderboard() {
+    leaderboardList.innerHTML = '<div class="lb-loading">Loading\u2026</div>';
+    try {
+      const result = await window.storage.get(LB_KEY, true);
+      const scores = result ? JSON.parse(result.value) : [];
+      renderLeaderboard(scores);
+    } catch (err) {
+      renderLeaderboard([]);
+    }
+  }
+
+  function renderLeaderboard(scores) {
+    if (!scores || scores.length === 0) {
+      leaderboardList.innerHTML = '<div class="lb-empty">No scores yet \u2014 be the first to solve it!</div>';
+      return;
+    }
+    scores.sort((a, b) => {
+      if (a.seconds !== b.seconds) return a.seconds - b.seconds;
+      return a.moves - b.moves;
+    });
+    const top = scores.slice(0, 20);
+    leaderboardList.innerHTML = top.map((s, i) => {
+      const m = Math.floor(s.seconds / 60);
+      const sec = s.seconds % 60;
+      const timeStr = m + ':' + String(sec).padStart(2, '0');
+      const safeName = (s.name || 'Anonymous').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      return `<div class="lb-row">
+        <div class="lb-rank">${i + 1}</div>
+        <div class="lb-name">${safeName}</div>
+        <div class="lb-stats">${timeStr} \u00b7 ${s.moves}mv</div>
+      </div>`;
+    }).join('');
+  }
+
+  async function submitScore(name) {
+    try {
+      const result = await window.storage.get(LB_KEY, true);
+      const scores = result ? JSON.parse(result.value) : [];
+      scores.push({
+        name: name || 'Anonymous',
+        seconds: finalElapsedSeconds,
+        moves: finalMoves,
+        ts: Date.now()
+      });
+      await window.storage.set(LB_KEY, JSON.stringify(scores), true);
+    } catch (err) {
+      console.error('Could not save score', err);
+    }
+  }
+
+  submitScoreBtn.addEventListener('click', async () => {
+    const name = nameInput.value.trim().slice(0, 18);
+    submitScoreBtn.textContent = 'Saving\u2026';
+    submitScoreBtn.disabled = true;
+    await submitScore(name);
+    submitScoreBtn.textContent = 'Save Score';
+    submitScoreBtn.disabled = false;
+    winOverlay.classList.remove('show');
+    newGame();
+    openLeaderboard();
+  });
+
+  skipScoreBtn.addEventListener('click', () => {
+    winOverlay.classList.remove('show');
+    newGame();
+  });
+
+  function openLeaderboard() {
+    leaderboardOverlay.classList.add('show');
+    loadLeaderboard();
+  }
+
+  openLeaderboardBtn.addEventListener('click', openLeaderboard);
+  closeLeaderboardBtn.addEventListener('click', () => {
+    leaderboardOverlay.classList.remove('show');
+  });
+
+  // keyboard support (for testing on desktop)
+  document.addEventListener('keydown', (e) => {
+    if (solved) return;
+    const blank = findBlank();
+    const br = Math.floor(blank / SIZE), bc = blank % SIZE;
+    let target = -1;
+    if (e.key === 'ArrowUp' && br < SIZE - 1) target = blank + SIZE;
+    if (e.key === 'ArrowDown' && br > 0) target = blank - SIZE;
+    if (e.key === 'ArrowLeft' && bc < SIZE - 1) target = blank + 1;
+    if (e.key === 'ArrowRight' && bc > 0) target = blank - 1;
+    if (target >= 0) attemptMove(tiles[target]);
+  });
+
+  scrambleBtn.addEventListener('click', newGame);
+
+  window.addEventListener('resize', () => {
+    computeSizes();
+    Object.entries(tileEls).forEach(([v, el]) => {
+      el.style.width = cellSize + 'px';
+      el.style.height = cellSize + 'px';
+      el.style.fontSize = (cellSize * 0.4) + 'px';
+    });
+    render();
+  });
+
+  newGame();
+})();
+</script>
+
+</body>
+</html>
